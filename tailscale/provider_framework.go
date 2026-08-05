@@ -15,6 +15,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -24,7 +25,10 @@ import (
 	"tailscale.com/wif"
 )
 
-var _ provider.Provider = NewFrameworkProvider()
+var (
+	_ provider.Provider                       = NewFrameworkProvider()
+	_ provider.ProviderWithEphemeralResources = &tailscaleProvider{}
+)
 
 type tailscaleProvider struct {
 	Client tailscale.Client
@@ -192,10 +196,11 @@ func (p *tailscaleProvider) Configure(ctx context.Context, req provider.Configur
 
 	p.Client = createTailscaleClient(parsedBaseURL, userAgent, tailnet, apiKey, oauthClientID, oauthClientSecret, identityToken, audience, scopes)
 
-	// Make the Tailscale client available during DataSource and Resource
-	// type Configure methods.
+	// Make the Tailscale client available during DataSource, Resource and
+	// EphemeralResource type Configure methods.
 	resp.ResourceData = &p.Client
 	resp.DataSourceData = &p.Client
+	resp.EphemeralResourceData = &p.Client
 }
 
 // resolveValueFromFile returns the value as-is, or if it starts with "file:",
@@ -240,6 +245,13 @@ func (p *tailscaleProvider) Resources(_ context.Context) []func() resource.Resou
 		NewTailnetSettingsResource,
 		NewWebhookResource,
 		NewFederatedIdentityResource,
+	}
+}
+
+// EphemeralResources returns a slice of ephemeral resources.
+func (p *tailscaleProvider) EphemeralResources(_ context.Context) []func() ephemeral.EphemeralResource {
+	return []func() ephemeral.EphemeralResource{
+		NewTailnetKeyEphemeralResource,
 	}
 }
 

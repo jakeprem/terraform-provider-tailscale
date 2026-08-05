@@ -9,6 +9,10 @@ description: |-
 
 The tailnet_key resource allows you to create pre-authentication keys that can register new nodes without needing to sign in via a web browser. See https://tailscale.com/kb/1085/auth-keys for more information
 
+-> ** Note ** the generated key is stored in Terraform state. If you do not want that, and do not need
+Terraform to manage the key's lifecycle, use the [`tailscale_tailnet_key` ephemeral resource](../ephemeral-resources/tailnet_key)
+instead. It requires Terraform 1.10 or later.
+
 ## Example Usage
 
 ```terraform
